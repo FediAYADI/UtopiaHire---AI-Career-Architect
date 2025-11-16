@@ -1,0 +1,44 @@
+
+	
+	<!-- Floating Particles for All Pages -->
+	<div class="floating-particles">
+		<div class="particle"></div>
+		<div class="particle"></div>
+		<div class="particle"></div>
+		<div class="particle"></div>
+		<div class="particle"></div>
+		<div class="particle"></div>
+		<div class="particle"></div>
+		<div class="particle"></div>
+	</div>
+	
+	<div class="container header-inner">
+		<a href="index.html" class="brand">
+			<div class="logo" aria-hidden="true">
+				<div class="logo-icon">🤖</div>
+				<div class="logo-accent"></div>
+			</div>
+			<span>UtopiaHire</span>
+		</a>
+		<nav aria-label="Primary">
+			<a href="index.html">Home</a>
+			<a href="resume-reviewer.html">Resume</a>
+			<a href="ai-interviewer.html">Interview</a>
+			<a href="job-matcher.html">Jobs</a>
+			<a href="about.html">About</a>
+		</nav>
+	<div class="actions" id="auth-actions">
+		<!-- Authenticated user section (hidden by default) -->
+		<div id="user-info" style="display: none;">
+			<span id="username-display" style="color: var(--accent); font-weight: 600; margin-right: 12px;"></span>
+			<button class="btn secondary" onclick="handleSignOut()">Sign Out</button>
+		</div>
+		<!-- Guest user section (shown by default) -->
+		<div id="guest-actions">
+			<button class="btn secondary" onclick="window.location.href='signin.html'" style="margin-right: 10px;">Sign In</button>
+			<button class="btn primary" onclick="window.location.href='signup.html'">Sign Up</button>
+		</div>
+		<button class="mobile-toggle" aria-label="Toggle menu" onclick="toggleMenu()">☰</button>
+	</div>
+	</div>
+</header>

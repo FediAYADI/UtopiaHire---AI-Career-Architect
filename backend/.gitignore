@@ -1,0 +1,62 @@
+# Django
+*.pyc
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv
+
+# Database
+db.sqlite3
+db.sqlite3-journal
+*.db
+
+# Environment variables
+.env
+.env.local
+
+# Django migrations (optional - uncomment to exclude migrations)
+# */migrations/*.py
+# */migrations/*.pyc
+
+# Static files (collected)
+staticfiles/
+static_collected/
+
+# Media files
+media/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Coverage reports
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+
+# pycharm
+.idea/
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/
+

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>AI Interviewer – UtopiaHire</title>
+	<meta name="description" content="Practice with AI interviewer and get personalized feedback on your performance.">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+	<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+	<div id="app-header"></div>
+
+	<main>
+		<section class="container" style="padding-top: 100px; padding-bottom: 40px;">
+			<div class="section-head">
+				<h1>AI Interview Coach</h1>
+				<p>Practice with our virtual interviewer and receive instant feedback</p>
+			</div>
+
+			<div style="max-width: 900px; margin: 0 auto;">
+				<div id="interview-setup" class="hero-card">
+					<h3 style="margin-bottom: 16px;">Start Your Interview</h3>
+					
+					<div class="form-group">
+						<label class="form-label" for="position">Position Applying For</label>
+						<input type="text" class="form-input" id="position" placeholder="e.g., Software Engineer, Product Manager">
+					</div>
+
+					<div class="form-group">
+						<label class="form-label" for="industry">Industry</label>
+						<select class="form-select" id="industry">
+							<option value="">Select Industry</option>
+							<option value="tech">Technology</option>
+							<option value="finance">Finance</option>
+							<option value="healthcare">Healthcare</option>
+							<option value="education">Education</option>
+							<option value="marketing">Marketing</option>
+							<option value="other">Other</option>
+						</select>
+					</div>
+
+					<div class="form-group">
+						<label class="form-label" for="difficulty">Interview Difficulty</label>
+						<select class="form-select" id="difficulty">
+							<option value="junior">Junior Level</option>
+							<option value="mid" selected>Mid Level</option>
+							<option value="senior">Senior Level</option>
+							<option value="executive">Executive Level</option>
+						</select>
+					</div>
+
+					<button class="btn primary" type="button" onclick="startInterview()" style="width: 100%;">
+						Start Interview
+					</button>
+				</div>
+
+				<div id="interview-active" style="display: none;">
+					<div class="hero-card" style="margin-bottom: 24px;">
+						<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+							<h3 id="question-number">Question 1 of 5</h3>
+							<div class="tag" style="background: rgba(79, 156, 249, 0.2);">
+								<span id="timer">⏱️ 02:30</span>
+							</div>
+						</div>
+						
+						<div class="ai-chat" style="max-height: 300px; margin-bottom: 16px;">
+							<div class="message ai">
+								<strong>AI Interviewer:</strong><br>
+								<span id="current-question">Tell me about yourself and why you're interested in this position.</span>
+							</div>
+						</div>
+
+						<div class="form-group">
+							<textarea class="form-textarea" id="user-response" placeholder="Type your answer here... (This is a demo - record yourself for full simulation)"></textarea>
+						</div>
+
+						<div style="display: flex; gap: 12px;">
+							<button class="btn secondary" type="button" onclick="skipQuestion()" style="flex: 1;">
+								Skip Question
+							</button>
+							<button class="btn primary" type="button" onclick="submitAnswer()" style="flex: 1;">
+								Submit Answer
+							</button>
+						</div>
+					</div>
+				</div>
+
+				<div id="interview-complete" style="display: none;">
+					<div class="hero-card">
+						<h3 style="color: var(--success); margin-bottom: 20px;">✓ Interview Complete!</h3>
+						
+						<div style="background: rgba(20, 27, 45, 0.5); padding: 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--border);">
+							<h4 style="color: var(--accent); margin-bottom: 12px;">Overall Performance</h4>
+							<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px;">
+								<div>
+									<div style="font-size: 32px; font-weight: 800; background: linear-gradient(135deg, var(--primary), var(--accent)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">82%</div>
+									<div style="color: var(--muted); font-size: 14px;">Overall Score</div>
+								</div>
+								<div>
+									<div style="font-size: 32px; font-weight: 800; color: var(--success);">4.1/5</div>
+									<div style="color: var(--muted); font-size: 14px;">Communication</div>
+								</div>
+								<div>
+									<div style="font-size: 32px; font-weight: 800; color: var(--primary);">3.8/5</div>
+									<div style="color: var(--muted); font-size: 14px;">Technical Skills</div>
+								</div>
+							</div>
+						</div>
+
+						<div style="margin-bottom: 20px;">
+							<h4 style="color: var(--text); margin-bottom: 8px;">Strengths</h4>
+							<p style="color: var(--muted); line-height: 1.6;">Clear articulation, relevant examples, demonstrated passion for the role, good time management.</p>
+						</div>
+
+						<div style="margin-bottom: 20px;">
+							<h4 style="color: var(--warning); margin-bottom: 8px;">Areas for Improvement</h4>
+							<p style="color: var(--muted); line-height: 1.6;">Quantify achievements more frequently, prepare stronger examples for technical questions, practice STAR method for behavioral questions.</p>
+						</div>
+
+						<button class="btn primary" type="button" onclick="location.reload()" style="width: 100%;">
+							Start New Interview
+						</button>
+					</div>
+				</div>
+			</div>
+		</section>
+	</main>
+
+	<div id="app-footer"></div>
+
+	<script src="script.js"></script>
+	<script>
+		let currentQuestion = 1;
+		const totalQuestions = 5;
+
+		const questions = [
+			"Tell me about yourself and why you're interested in this position.",
+			"Describe a challenging project you worked on and how you overcame obstacles.",
+			"How do you handle tight deadlines and competing priorities?",
+			"What technical skills are you most proficient in?",
+			"Do you have any questions for us about the company or role?"
+		];
+
+
+
+
+		function startInterview() {
+			const position = document.getElementById('position').value;
+			if (!position) {
+				alert('Please enter the position you are applying for');
+				return;
+			}
+			document.getElementById('interview-setup').style.display = 'none';
+			document.getElementById('interview-active').style.display = 'block';
+			startTimer();
+		}
+
+		function startTimer() {
+			let seconds = 150;
+			const timerEl = document.getElementById('timer');
+			const interval = setInterval(() => {
+				const mins = Math.floor(seconds / 60);
+				const secs = seconds % 60;
+				timerEl.textContent = `⏱️ ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+				seconds--;
+				if (seconds < 0) {
+					clearInterval(interval);
+					submitAnswer();
+				}
+			}, 1000);
+		}
+
+		function submitAnswer() {
+			if (currentQuestion < totalQuestions) {
+				currentQuestion++;
+				document.getElementById('question-number').textContent = `Question ${currentQuestion} of ${totalQuestions}`;
+				document.getElementById('current-question').textContent = questions[currentQuestion - 1];
+				document.getElementById('user-response').value = '';
+				
+				if (currentQuestion === totalQuestions) {
+					setTimeout(() => completeInterview(), 1000);
+				}
+			}
+		}
+
+		function skipQuestion() {
+			submitAnswer();
+		}
+
+		function completeInterview() {
+			document.getElementById('interview-active').style.display = 'none';
+			document.getElementById('interview-complete').style.display = 'block';
+		}
+	</script>
+</body>
+</html>

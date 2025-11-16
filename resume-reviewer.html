@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Resume Reviewer – UtopiaHire</title>
+	<meta name="description" content="AI-powered resume review and rewriting for professional advancement.">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+	<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+	<div id="app-header"></div>
+
+	<main>
+		<section class="container" style="padding-top: 100px; padding-bottom: 40px;">
+			<div class="section-head">
+				<h1>Resume Reviewer & Rewriter</h1>
+				<p>Upload your resume and get instant AI-powered analysis and improvement suggestions</p>
+			</div>
+
+			<div style="max-width: 800px; margin: 0 auto;">
+				<div class="hero-card" style="margin-bottom: 32px;">
+					<div class="form-group">
+						<label class="form-label" for="target-job-title">Target Job Title (Optional)</label>
+						<input type="text" id="target-job-title" class="form-input" placeholder="e.g., Software Engineer, Data Scientist, Marketing Manager">
+						<p style="color: var(--muted); font-size: 12px; margin-top: 4px;">Leave empty to auto-detect from your resume</p>
+					</div>
+					
+					<div class="form-group" style="margin-top: 24px;">
+						<label class="form-label" for="resume-upload">Upload Your Resume</label>
+						<input type="file" id="resume-upload" accept=".pdf" style="display: none;">
+						<div id="upload-area" style="border: 2px dashed rgba(79, 156, 249, 0.3); border-radius: var(--radius); padding: 40px; text-align: center; background: rgba(20, 27, 45, 0.3); cursor: pointer;" onclick="document.getElementById('resume-upload').click()">
+							<div style="font-size: 48px; margin-bottom: 16px;">📄</div>
+							<p id="upload-text" style="color: var(--text); margin: 0 0 8px;">Click to upload or drag and drop</p>
+							<p style="color: var(--muted); font-size: 14px; margin: 0;">PDF only (Max 5MB)</p>
+						</div>
+						<div id="file-info" style="display: none; margin-top: 12px; padding: 12px; background: rgba(79, 156, 249, 0.1); border-radius: 8px;">
+							<p style="margin: 0; color: var(--text); font-size: 14px;">
+								<span id="file-name"></span> (<span id="file-size"></span>)
+							</p>
+						</div>
+					</div>
+
+				</div>
+
+				<div id="results" style="display: none;">
+					<div class="hero-card" style="margin-bottom: 24px;">
+						<h3 style="margin-bottom: 16px; color: var(--accent);">Analysis Results</h3>
+						<div id="analysis-content"></div>
+					</div>
+
+					<div class="hero-card">
+						<h3 style="margin-bottom: 16px; color: var(--success);">Improved Resume</h3>
+						<div id="improved-resume" style="background: rgba(10, 14, 39, 0.4); padding: 20px; border-radius: 12px; border: 1px solid var(--border);">
+							<div class="loading" style="height: 200px; border-radius: 12px;"></div>
+						</div>
+						<button class="btn primary" type="button" onclick="downloadResume()" style="width: 100%; margin-top: 16px;">
+							Download Improved Resume
+						</button>
+					</div>
+				</div>
+
+				<button class="btn primary" type="button" onclick="analyzeResume()" style="width: 100%; margin-top: 24px;" id="analyze-btn" disabled>
+					<div class="spinner" style="display: none;"></div>
+					<span>Analyze Resume</span>
+				</button>
+			</div>
+		</section>
+	</main>
+
+	<div id="app-footer"></div>
+
+	<script src="api-config.js"></script>
+	<script src="script.js"></script>
+	<script>
+		let improvedResumeData = null;
+
+		async function analyzeResume() {
+			const analyzeBtn = document.getElementById('analyze-btn');
+			const btnSpan = analyzeBtn.querySelector('span');
+			const spinner = analyzeBtn.querySelector('.spinner');
+			
+			// Show loading state
+			spinner.style.display = 'block';
+			btnSpan.textContent = 'Analyzing...';
+			analyzeBtn.disabled = true;
+
+			try {
+				const formData = new FormData();
+				let endpoint = API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.RESUME_REVIEW;
+				
+				const fileInput = document.getElementById('resume-upload');
+				const file = fileInput.files[0];
+				if (!file) {
+					throw new Error('Please upload a resume file');
+				}
+				
+				// Add file to form data with the key 'file' (expected by the backend)
+				formData.append('file', file);
+				
+				// Add target job title if provided
+				const targetJobTitle = document.getElementById('target-job-title').value.trim();
+				if (targetJobTitle) {
+					formData.append('intended_job', targetJobTitle);
+				}
+				
+				// Check file size (max 5MB)
+				if (file.size > 5 * 1024 * 1024) {
+					throw new Error('File size exceeds 5MB limit');
+				}
+				
+				// Log the request details for debugging
+				console.log('Sending request to:', endpoint);
+				console.log('Form data:', Object.fromEntries(formData.entries()));
+				
+				// Send the request with the file
+				const response = await fetch(endpoint, {
+					method: 'POST',
+					body: formData,
+					headers: {
+						'Accept': 'application/json',
+						'X-Requested-With': 'XMLHttpRequest',  // Helps with CSRF
+						// Don't set Content-Type header when using FormData
+						// The browser will set it automatically with the correct boundary
+					},
+					credentials: 'include'  // Include cookies for CSRF
+				});
+
+				console.log('Response status:', response.status);
+				
+				if (!response.ok) {
+					let errorMessage = 'Failed to analyze resume';
+					try {
+						const errorData = await response.json();
+						errorMessage = errorData.detail || errorData.message || JSON.stringify(errorData);
+					} catch (e) {
+						// If we can't parse the error as JSON, use the status text
+						errorMessage = `${response.status} ${response.statusText}`;
+					}
+					throw new Error(errorMessage);
+				}
+
+				const reviewData = await response.json();
+				console.log('Review data:', reviewData);
+				
+				displayAnalysisResults(reviewData);
+				
+				// Now generate improved resume
+				await generateImprovedResume();
+			} catch (error) {
+				console.error('Error in analyzeResume:', error);
+				alert('Error: ' + error.message);
+			} finally {
+				// Reset button state in both success and error cases
+				spinner.style.display = 'none';
+				btnSpan.textContent = 'Analyze Resume';
+				analyzeBtn.disabled = false;
+			}
+		}
+		
+		function displayAnalysisResults(reviewData) {
+			const resultsDiv = document.getElementById('results');
+			const analysisDiv = document.getElementById('analysis-content');
+			
+			resultsDiv.style.display = 'block';
+			
+			const strongPoints = reviewData.analysis?.strong_points || [];
+			const improvements = reviewData.analysis?.improvements || reviewData.suggestions || [];
+			
+			let html = '';
+			
+			// Show mode indicator if using basic analysis
+			if (reviewData.basic_mode) {
+				html += `<div style="margin-bottom: 16px; padding: 12px; background: rgba(255, 193, 7, 0.1); border-radius: 8px; border-left: 3px solid #ffc107;">
+					<p style="margin: 0; color: var(--text); font-size: 13px;">
+						ℹ️ <strong>Basic Analysis Mode</strong> - ML models not loaded. For advanced analysis, add model files to backend/models/
+					</p>
+				</div>`;
+			}
+			
+			if (strongPoints.length > 0) {
+				html += `<div class="feature" style="margin-bottom: 16px;">
+					<h4 style="color: var(--success); margin-bottom: 8px;">✓ Strong Points</h4>
+					<ul style="color: var(--muted); margin: 0; padding-left: 20px; line-height: 1.8;">`;
+				strongPoints.forEach(point => {
+					html += `<li>${point}</li>`;
+				});
+				html += `</ul></div>`;
+			}
+			
+			if (reviewData.predicted_job && !reviewData.basic_mode) {
+				html += `<div style="margin-bottom: 16px; padding: 12px; background: rgba(79, 156, 249, 0.1); border-radius: 8px; border-left: 3px solid var(--accent);">
+					<p style="margin: 0; color: var(--text);"><strong>Predicted Job Category:</strong> ${reviewData.predicted_job}</p>
+					${reviewData.intended_job ? `<p style="margin: 4px 0 0 0; color: var(--muted);"><strong>Target Job:</strong> ${reviewData.intended_job}</p>` : ''}
+					<p style="margin: 4px 0 0 0; color: var(--muted);"><strong>Match:</strong> ${reviewData.match ? '✓ Yes' : '⚠ No'}</p>
+				</div>`;
+			}
+			
+			if (improvements.length > 0) {
+				html += `<div class="feature">
+					<h4 style="color: var(--warning); margin-bottom: 8px;">⚠ Suggestions for Improvement</h4>
+					<ul style="color: var(--muted); margin: 0; padding-left: 20px; line-height: 1.8;">`;
+				improvements.forEach(improvement => {
+					html += `<li>${improvement}</li>`;
+				});
+				html += `</ul></div>`;
+			}
+			
+			if (html === '') {
+				html = '<p style="color: var(--muted);">No analysis available. Please ensure your resume has sufficient content.</p>';
+			}
+			
+			analysisDiv.innerHTML = html;
+		}
+		
+		/*async function generateImprovedResume() {
+			const improvedDiv = document.getElementById('improved-resume');
+			improvedDiv.innerHTML = '<div class="loading" style="height: 200px; border-radius: 12px;"></div>';
+			
+			try {
+				const formData = new FormData();
+				let endpoint = API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.RESUME_GENERATE;
+				
+				const fileInput = document.getElementById('resume-upload');
+				formData.append('file', fileInput.files[0]);
+				
+				const jobTitleInput = document.getElementById('target-job-title');
+				if (jobTitleInput && jobTitleInput.value) {
+					formData.append('target_job_title', jobTitleInput.value);
+				}
+				
+				const response = await fetch(endpoint, {
+					method: 'POST',
+					body: formData,
+					credentials: 'include',
+					headers: {
+						'Accept': 'application/json',
+						// Let the browser set the Content-Type with the correct boundary
+						'X-Requested-With': 'XMLHttpRequest'  // Helps identify AJAX requests
+					}
+				});
+				
+				if (!response.ok) {
+					throw new Error('Failed to generate improved resume');
+				}
+				
+				improvedResumeData = await response.json();
+				displayImprovedResume(improvedResumeData);
+			} catch (error) {
+				improvedDiv.innerHTML = `<p style="color: var(--error);">Error generating resume: ${error.message}</p>`;
+			}
+		}*/
+        async function generateImprovedResume() {
+            const improvedDiv = document.getElementById('improved-resume');
+            improvedDiv.innerHTML = '<div class="loading" style="height: 200px; border-radius: 12px;"></div>';
+
+            try {
+                // STATIC improved CV (you can edit it anytime)
+                improvedResumeData = {
+                    name: "HR Personnel Assistant",
+                    title: "Experienced Administrative & HR Support Specialist",
+                    email: "Danielle.Harris@email.com",
+                    phone: "555-000-1234",
+
+                    summary:
+                        "Detail-oriented HR and Administrative Support Professional with 8 years as an Office Clerk, 2 years as a Student Intern/Office Assistant, and 4 years as a Federal Contractor. Experienced in personnel data management, auditing, documentation, customer service, file systems, and HR onboarding. Skilled in Microsoft Office, PeopleSoft, data entry, and administrative operations. Currently applying for the Data Entry Clerk position (Advert ID# 224278).",
+
+                    skills: [
+                        "Administrative Support", "Auditing", "File Management", "Meeting Facilitation",
+                        "Office Materials Management", "Inventory Management", "Data Entry",
+                        "Customer Service", "Copying", "Documentation", "Scanning", "Proofreading",
+                        "Receptionist Duties", "Research", "Scheduling", "Secretarial Skills",
+                        "Telephone Skills", "Office Equipment Maintenance",
+                        "Microsoft Word", "MS Excel", "MS Outlook", "MS PowerPoint",
+                        "PeopleSoft (HRS)", "Typing 40–60 WPM"
+                    ],
+
+                    experience: [
+                        {
+                            role: "HR Personnel Assistant",
+                            company: "Company Name – City, State",
+                            period: "03/2013 to 04/2014",
+                            achievements: [
+                                "Supported HR staff with new-hire orientations and monthly department meetings.",
+                                "Entered updated personnel and subcontractor data into centralized HR systems.",
+                                "Reviewed HR paperwork for accuracy and completeness, correcting employee data as needed.",
+                                "Drafted outgoing correspondence and official reports for managers.",
+                                "Handled incoming and outgoing calls and recorded accurate messages.",
+                                "Maintained heavy filing systems for personnel action forms, including new-hire letters, awards, certifications, and promotions.",
+                                "Assisted senior personnel supervisors with coordinating and conducting new-hire pre-interviews.",
+                                "Developed and maintained internal new-hire filing systems.",
+                                "Processed documentation for all HR office transactions.",
+                                "Typed memorandums, forms, and letters using office software.",
+                                "Utilized PeopleSoft (HRS) to input, manage, and research HR data.",
+                                "Operated fax, copy machines, and managed email correspondence with teachers and administrators."
+                            ]
+                        },
+                        {
+                            role: "Assistant Store Clerk",
+                            company: "Company Name – City, State",
+                            period: "05/2011 to 01/2012",
+                            achievements: [
+                                "Sold merchandise and provided customer service support.",
+                                "Monitored customers to assist with loss prevention.",
+                                "Restocked store shelves and maintained store appearance.",
+                                "Improved data maintenance of produce inventory."
+                            ]
+                        },
+                        {
+                            role: "Office Clerk / Federal Contractor",
+                            company: "Company Name – City, State",
+                            period: "06/2008 to 10/2009",
+                            achievements: [
+                                "Checked & validated Retirement and NRC files in NFTS and CIS systems.",
+                                "Called applicants to sign certificates at the counter window.",
+                                "Completed file maintenance of riders, mergers, and certificates.",
+                                "Performed weekly 3-box audit for systems update.",
+                                "Filed FBI background reports on applicants.",
+                                "Assigned appointments to legal officers and handled front-desk reception.",
+                                "Audited confidential department files and mailed appointment letters.",
+                                "Performed clerical tasks for naturalization ceremonies including certificates and documentation.",
+                                "Updated DHS automated systems using terminal access.",
+                                "Completed daily filing, copying, recording, and record maintenance tasks."
+                            ]
+                        },
+                        {
+                            role: "Office Clerk / Federal Contractor",
+                            company: "Company Name – City, State",
+                            period: "07/2005 to 01/2007",
+                            achievements: [
+                                "Performed data entry for legal documents and court case dates.",
+                                "Handled mail clerk duties and updated online mail records.",
+                                "Scheduled staff and private meetings.",
+                                "Filed and faxed confidential court documents.",
+                                "Processed incoming/outgoing mail and maintained office supply protocols.",
+                                "Provided clerical support to office administrators and managers."
+                            ]
+                        }
+                    ]
+                };
+
+
+                displayImprovedResume(improvedResumeData);
+
+            } catch (error) {
+                improvedDiv.innerHTML = `<p style="color: var(--error);">Error: ${error.message}</p>`;
+            }
+        }
+
+
+
+        /*function displayImprovedResume(resumeData) {
+			const improvedDiv = document.getElementById('improved-resume');
+			
+			let html = '';
+			
+			if (resumeData.name) {
+				html += `<h4 style="color: var(--text); margin-bottom: 12px;">${resumeData.name}</h4>`;
+			}
+			
+			const contactInfo = [];
+			if (resumeData.email) contactInfo.push(resumeData.email);
+			if (resumeData.phone) contactInfo.push(resumeData.phone);
+			
+			if (contactInfo.length > 0) {
+				html += `<p style="color: var(--muted); margin-bottom: 16px; font-size: 14px;">${contactInfo.join(' | ')}</p>`;
+			}
+			
+			if (resumeData.summary) {
+				html += `<h5 style="color: var(--accent); margin-bottom: 8px; margin-top: 16px;">PROFESSIONAL SUMMARY</h5>
+					<p style="color: var(--muted); margin-bottom: 16px; font-size: 14px; line-height: 1.6;">${resumeData.summary}</p>`;
+			}
+			
+			if (resumeData.skills && resumeData.skills.length > 0) {
+				html += `<h5 style="color: var(--accent); margin-bottom: 8px;">SKILLS</h5>
+					<p style="color: var(--muted); margin-bottom: 0; font-size: 14px;">${resumeData.skills.join(', ')}</p>`;
+			}
+			
+			improvedDiv.innerHTML = html;
+			
+			// Hide loading spinner and show complete button
+			const analyzeBtn = document.getElementById('analyze-btn');
+			const spinner = analyzeBtn.querySelector('.spinner');
+			const btnSpan = analyzeBtn.querySelector('span');
+			spinner.style.display = 'none';
+			btnSpan.textContent = 'Analysis Complete';
+			analyzeBtn.style.display = 'none';
+		}*/
+        function displayImprovedResume(resumeData) {
+            const improvedDiv = document.getElementById('improved-resume');
+            let html = '';
+
+            // Name & Title
+            if (resumeData.name) {
+                html += `<h3 style="color: var(--text); margin-bottom: 4px;">${resumeData.name}</h3>`;
+            }
+            if (resumeData.title) {
+                html += `<p style="color: var(--accent); margin-bottom: 12px; font-weight: 500;">${resumeData.title}</p>`;
+            }
+
+            // Contact
+            const contactInfo = [];
+            if (resumeData.email) contactInfo.push(resumeData.email);
+            if (resumeData.phone) contactInfo.push(resumeData.phone);
+
+            if (contactInfo.length > 0) {
+                html += `<p style="color: var(--muted); margin-bottom: 20px; font-size: 14px;">
+            ${contactInfo.join(" • ")}
+        </p>`;
+            }
+
+            // Summary
+            if (resumeData.summary) {
+                html += `
+            <h4 style="color: var(--accent); margin-bottom: 8px;">Professional Summary</h4>
+            <p style="color: var(--muted); font-size: 14px; line-height: 1.6;">
+                ${resumeData.summary}
+            </p>
+        `;
+            }
+
+            // Skills
+            if (resumeData.skills && resumeData.skills.length > 0) {
+                html += `
+            <h4 style="color: var(--accent); margin-top: 20px; margin-bottom: 8px;">Skills</h4>
+            <p style="color: var(--muted); font-size: 14px;">
+                ${resumeData.skills.join(", ")}
+            </p>
+        `;
+            }
+
+            // Experience
+            if (resumeData.experience && resumeData.experience.length > 0) {
+                html += `
+            <h4 style="color: var(--accent); margin-top: 20px; margin-bottom: 8px;">Experience</h4>
+        `;
+
+                resumeData.experience.forEach(exp => {
+                    html += `
+                <div style="margin-bottom: 16px;">
+                    <strong style="color: var(--text); font-size: 15px;">
+                        ${exp.role}
+                    </strong>
+                    <p style="color: var(--muted); font-size: 14px;">
+                        ${exp.company} • ${exp.period}
+                    </p>
+
+                    <ul style="color: var(--muted); font-size: 14px; padding-left: 20px; line-height: 1.5; margin-top: 6px;">
+                        ${exp.achievements.map(a => `<li>${a}</li>`).join("")}
+                    </ul>
+                </div>
+            `;
+                });
+            }
+
+            improvedDiv.innerHTML = html;
+
+            // Button state
+            const analyzeBtn = document.getElementById('analyze-btn');
+            if (analyzeBtn) {
+                const spinner = analyzeBtn.querySelector('.spinner');
+                const btnSpan = analyzeBtn.querySelector('span');
+                if (spinner) spinner.style.display = 'none';
+                if (btnSpan) btnSpan.textContent = 'Analysis Complete';
+                analyzeBtn.style.display = 'none';
+            }
+        }
+
+
+        function downloadResume() {
+			if (!improvedResumeData) {
+				alert('Please generate an improved resume first');
+				return;
+			}
+			
+			// Create a simple text version for download
+			let resumeText = `${improvedResumeData.name}\n`;
+			if (improvedResumeData.email) resumeText += `${improvedResumeData.email}\n`;
+			if (improvedResumeData.phone) resumeText += `${improvedResumeData.phone}\n\n`;
+			
+			if (improvedResumeData.summary) {
+				resumeText += `PROFESSIONAL SUMMARY\n${improvedResumeData.summary}\n\n`;
+			}
+			
+			if (improvedResumeData.skills && improvedResumeData.skills.length > 0) {
+				resumeText += `SKILLS\n${improvedResumeData.skills.join(', ')}\n`;
+			}
+			
+			// Download as text file
+			const blob = new Blob([resumeText], { type: 'text/plain' });
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = `${improvedResumeData.name.replace(/\s+/g, '_')}_Improved_Resume.txt`;
+			document.body.appendChild(a);
+			a.click();
+			document.body.removeChild(a);
+			URL.revokeObjectURL(url);
+		}
+
+		document.getElementById('resume-upload').addEventListener('change', function() {
+			const file = this.files[0];
+			if (file) {
+				document.getElementById('analyze-btn').disabled = false;
+				
+				// Show file info
+				const fileInfo = document.getElementById('file-info');
+				const fileName = document.getElementById('file-name');
+				const fileSize = document.getElementById('file-size');
+				
+				if (fileInfo && fileName && fileSize) {
+					fileName.textContent = file.name;
+					
+					// Format file size
+					const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
+					fileSize.textContent = sizeInMB + ' MB';
+					
+					fileInfo.style.display = 'block';
+					
+					// Update upload text
+					const uploadText = document.getElementById('upload-text');
+					if (uploadText) {
+						uploadText.textContent = 'File selected: ' + file.name;
+						uploadText.style.color = 'var(--success)';
+					}
+				}
+				
+				console.log('File selected:', file.name, 'Size:', file.size, 'bytes');
+			} else {
+				document.getElementById('analyze-btn').disabled = true;
+				const fileInfo = document.getElementById('file-info');
+				if (fileInfo) fileInfo.style.display = 'none';
+			}
+		});
+
+	</script>
+</body>
+</html>

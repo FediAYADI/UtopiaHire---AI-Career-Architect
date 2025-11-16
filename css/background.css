@@ -1,0 +1,102 @@
+/* 3D Background Styles */
+#bg-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  opacity: 0.8;
+  transition: opacity 0.5s ease;
+}
+
+/* Ensure content is above the background */
+body {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(135deg, #0a0a1a 0%, #1a1a2e 100%);
+  color: #ffffff;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Add a subtle overlay for better text readability */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(ellipse at center, rgba(10,10,26,0.7) 0%, rgba(10,10,26,0.9) 100%);
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Add a subtle animation to the background */
+@keyframes gradientPulse {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  #bg-canvas {
+    opacity: 0.6;
+  }
+  
+  body::before {
+    background: radial-gradient(ellipse at center, rgba(10,10,26,0.8) 0%, rgba(10,10,26,0.95) 100%);
+  }
+}
+
+/* Add a subtle glow effect to interactive elements */
+.btn, 
+button, 
+a, 
+input[type="submit"] {
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn:hover,
+button:hover,
+a:hover,
+input[type="submit"]:hover {
+  filter: drop-shadow(0 0 8px rgba(76, 201, 240, 0.6));
+}
+
+/* Add a subtle animation to headings */
+h1, h2, h3, h4, h5, h6 {
+  position: relative;
+  display: inline-block;
+}
+
+h1::after, 
+h2::after, 
+h3::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: 0;
+  width: 60px;
+  height: 3px;
+  background: linear-gradient(90deg, #4cc9f0, #4895ef);
+  border-radius: 3px;
+}
+
+/* Add a subtle animation to cards */
+.card {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  border-color: rgba(76, 201, 240, 0.3);
+}
