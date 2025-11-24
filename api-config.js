@@ -18,7 +18,8 @@ const API_CONFIG = {
 		SIGNOUT: '/api/auth/signout/',
 		CURRENT_USER: '/api/auth/current_user/',
 		RESUME_REVIEW: '/api/resume/review/',
-		RESUME_GENERATE: '/api/resume/generate/'
+		RESUME_GENERATE: '/api/resume/generate/',
+		INTERVIEW_QUESTIONS: '/api/resume/interview/questions/'
 	}
 };
 

@@ -12,6 +12,26 @@
 	<link rel="stylesheet" href="styles.css">
 </head>
 <body>
+	<style>
+		.spinner {
+			display: inline-block;
+			width: 20px;
+			height: 20px;
+			border: 3px solid rgba(79, 156, 249, 0.3);
+			border-radius: 50%;
+			border-top-color: #4f9cf9;
+			animation: spin 1s ease-in-out infinite;
+			margin-right: 8px;
+			vertical-align: middle;
+		}
+		@keyframes spin {
+			to { transform: rotate(360deg); }
+		}
+		.btn:disabled {
+			opacity: 0.7;
+			cursor: not-allowed;
+		}
+	</style>
 	<div id="app-header"></div>
 
 	<main>
@@ -134,66 +154,191 @@
 
 	<script src="script.js"></script>
 	<script>
-		let currentQuestion = 1;
-		const totalQuestions = 5;
+		// Global variables
+		let currentQuestionIndex = 0;
+		let interviewQuestions = [];
+		let timerInterval;
+		let timeLeft = 5 * 60; // 5 minutes per question
 
-		const questions = [
-			"Tell me about yourself and why you're interested in this position.",
-			"Describe a challenging project you worked on and how you overcame obstacles.",
-			"How do you handle tight deadlines and competing priorities?",
-			"What technical skills are you most proficient in?",
-			"Do you have any questions for us about the company or role?"
-		];
+		// DOM Elements
+		const setupSection = document.getElementById('interview-setup');
+		const activeSection = document.getElementById('interview-active');
+		const completeSection = document.getElementById('interview-complete');
+		const questionNumberEl = document.getElementById('question-number');
+		const questionTextEl = document.getElementById('current-question');
+		const timerEl = document.getElementById('timer');
+		const userResponseEl = document.getElementById('user-response');
+		const startBtn = document.querySelector('#interview-setup .btn');
 
-
-
-
-		function startInterview() {
-			const position = document.getElementById('position').value;
-			if (!position) {
-				alert('Please enter the position you are applying for');
-				return;
+		// Get CSRF token from cookies
+		function getCookie(name) {
+			let cookieValue = null;
+			if (document.cookie && document.cookie !== '') {
+				const cookies = document.cookie.split(';');
+				for (let i = 0; i < cookies.length; i++) {
+					const cookie = cookies[i].trim();
+					if (cookie.substring(0, name.length + 1) === (name + '=')) {
+						cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+						break;
+					}
+				}
 			}
-			document.getElementById('interview-setup').style.display = 'none';
-			document.getElementById('interview-active').style.display = 'block';
-			startTimer();
+			return cookieValue;
 		}
 
+		// Start the interview
+		async function startInterview() {
+			const position = document.getElementById('position').value.trim();
+			const industry = document.getElementById('industry').value;
+			const difficulty = document.getElementById('difficulty').value;
+
+			if (!position) {
+				alert('Please enter a position');
+				return;
+			}
+
+			// Show loading state
+			startBtn.disabled = true;
+			startBtn.innerHTML = '<span class="spinner"></span> Preparing Questions...';
+
+			try {
+				// Call the API to get questions
+				const response = await fetch('/api/resume/interview/questions/', {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+						'X-Requested-With': 'XMLHttpRequest',
+						'X-CSRFToken': getCookie('csrftoken')
+					},
+					body: JSON.stringify({
+						position: position,
+						industry: industry,
+						difficulty: difficulty,
+						count: 5
+					}),
+					credentials: 'include'
+				});
+
+				if (!response.ok) {
+					const errorData = await response.json().catch(() => ({}));
+					throw new Error(errorData.message || 'Failed to load interview questions');
+				}
+
+				const data = await response.json();
+				if (data.status === 'success' && data.questions && data.questions.length > 0) {
+					interviewQuestions = data.questions;
+					currentQuestionIndex = 0;
+					timeLeft = 5 * 60;
+					
+					// Show interview interface
+					setupSection.style.display = 'none';
+					activeSection.style.display = 'block';
+					completeSection.style.display = 'none';
+					
+					// Show first question
+					showQuestion(0);
+					startTimer();
+				} else {
+					throw new Error('No questions available. Please try again with different criteria.');
+				}
+			} catch (error) {
+				console.error('Error starting interview:', error);
+				alert(error.message || 'Failed to start interview. Please try again.');
+			} finally {
+				// Reset button state
+				startBtn.disabled = false;
+				startBtn.textContent = 'Start Interview';
+			}
+		}
+
+		// Show a specific question
+		function showQuestion(index) {
+			if (index >= 0 && index < interviewQuestions.length) {
+				currentQuestionIndex = index;
+				const question = interviewQuestions[index];
+				
+				// Update UI
+				questionNumberEl.textContent = `Question ${index + 1} of ${interviewQuestions.length}`;
+				questionTextEl.textContent = question.question || 'No question available';
+				userResponseEl.value = '';
+				
+				// Reset timer for new question
+				resetTimer();
+				
+				// Focus on the response input
+				setTimeout(() => userResponseEl.focus(), 100);
+			} else {
+				completeInterview();
+			}
+		}
+
+		// Timer functions
 		function startTimer() {
-			let seconds = 150;
-			const timerEl = document.getElementById('timer');
-			const interval = setInterval(() => {
-				const mins = Math.floor(seconds / 60);
-				const secs = seconds % 60;
-				timerEl.textContent = `⏱️ ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-				seconds--;
-				if (seconds < 0) {
-					clearInterval(interval);
+			clearInterval(timerInterval);
+			updateTimerDisplay();
+			
+			timerInterval = setInterval(() => {
+				timeLeft--;
+				updateTimerDisplay();
+				
+				if (timeLeft <= 0) {
+					clearInterval(timerInterval);
 					submitAnswer();
 				}
 			}, 1000);
 		}
 
-		function submitAnswer() {
-			if (currentQuestion < totalQuestions) {
-				currentQuestion++;
-				document.getElementById('question-number').textContent = `Question ${currentQuestion} of ${totalQuestions}`;
-				document.getElementById('current-question').textContent = questions[currentQuestion - 1];
-				document.getElementById('user-response').value = '';
-				
-				if (currentQuestion === totalQuestions) {
-					setTimeout(() => completeInterview(), 1000);
-				}
+		function resetTimer() {
+			timeLeft = 5 * 60; // 5 minutes per question
+			updateTimerDisplay();
+			if (activeSection.style.display === 'block') {
+				startTimer();
+			}
+		}
+
+		function updateTimerDisplay() {
+			const minutes = Math.floor(timeLeft / 60);
+			const seconds = timeLeft % 60;
+			timerEl.textContent = `⏱️ ${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+			
+			// Change color when time is running low
+			if (timeLeft <= 30) {
+				timerEl.parentElement.style.background = 'rgba(229, 62, 62, 0.2)';
+			}
+		}
+
+		async function submitAnswer() {
+			const answer = userResponseEl.value.trim();
+			
+			// Store the answer (you can send this to your backend for analysis)
+			console.log('Answer submitted:', {
+				question: interviewQuestions[currentQuestionIndex]?.question,
+				answer: answer
+			});
+			
+			// Move to next question or complete interview
+			if (currentQuestionIndex < interviewQuestions.length - 1) {
+				showQuestion(currentQuestionIndex + 1);
+			} else {
+				completeInterview();
 			}
 		}
 
 		function skipQuestion() {
-			submitAnswer();
+			if (currentQuestionIndex < interviewQuestions.length - 1) {
+				showQuestion(currentQuestionIndex + 1);
+			} else {
+				completeInterview();
+			}
 		}
 
 		function completeInterview() {
-			document.getElementById('interview-active').style.display = 'none';
-			document.getElementById('interview-complete').style.display = 'block';
+			clearInterval(timerInterval);
+			activeSection.style.display = 'none';
+			completeSection.style.display = 'block';
+			
+			// Here you could send the results to the server
+			console.log('Interview completed');
 		}
 	</script>
 </body>

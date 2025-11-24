@@ -258,95 +258,64 @@
             improvedDiv.innerHTML = '<div class="loading" style="height: 200px; border-radius: 12px;"></div>';
 
             try {
-                // STATIC improved CV (you can edit it anytime)
-                improvedResumeData = {
-                    name: "HR Personnel Assistant",
-                    title: "Experienced Administrative & HR Support Specialist",
-                    email: "Danielle.Harris@email.com",
-                    phone: "555-000-1234",
-
-                    summary:
-                        "Detail-oriented HR and Administrative Support Professional with 8 years as an Office Clerk, 2 years as a Student Intern/Office Assistant, and 4 years as a Federal Contractor. Experienced in personnel data management, auditing, documentation, customer service, file systems, and HR onboarding. Skilled in Microsoft Office, PeopleSoft, data entry, and administrative operations. Currently applying for the Data Entry Clerk position (Advert ID# 224278).",
-
-                    skills: [
-                        "Administrative Support", "Auditing", "File Management", "Meeting Facilitation",
-                        "Office Materials Management", "Inventory Management", "Data Entry",
-                        "Customer Service", "Copying", "Documentation", "Scanning", "Proofreading",
-                        "Receptionist Duties", "Research", "Scheduling", "Secretarial Skills",
-                        "Telephone Skills", "Office Equipment Maintenance",
-                        "Microsoft Word", "MS Excel", "MS Outlook", "MS PowerPoint",
-                        "PeopleSoft (HRS)", "Typing 40–60 WPM"
-                    ],
-
-                    experience: [
-                        {
-                            role: "HR Personnel Assistant",
-                            company: "Company Name – City, State",
-                            period: "03/2013 to 04/2014",
-                            achievements: [
-                                "Supported HR staff with new-hire orientations and monthly department meetings.",
-                                "Entered updated personnel and subcontractor data into centralized HR systems.",
-                                "Reviewed HR paperwork for accuracy and completeness, correcting employee data as needed.",
-                                "Drafted outgoing correspondence and official reports for managers.",
-                                "Handled incoming and outgoing calls and recorded accurate messages.",
-                                "Maintained heavy filing systems for personnel action forms, including new-hire letters, awards, certifications, and promotions.",
-                                "Assisted senior personnel supervisors with coordinating and conducting new-hire pre-interviews.",
-                                "Developed and maintained internal new-hire filing systems.",
-                                "Processed documentation for all HR office transactions.",
-                                "Typed memorandums, forms, and letters using office software.",
-                                "Utilized PeopleSoft (HRS) to input, manage, and research HR data.",
-                                "Operated fax, copy machines, and managed email correspondence with teachers and administrators."
-                            ]
-                        },
-                        {
-                            role: "Assistant Store Clerk",
-                            company: "Company Name – City, State",
-                            period: "05/2011 to 01/2012",
-                            achievements: [
-                                "Sold merchandise and provided customer service support.",
-                                "Monitored customers to assist with loss prevention.",
-                                "Restocked store shelves and maintained store appearance.",
-                                "Improved data maintenance of produce inventory."
-                            ]
-                        },
-                        {
-                            role: "Office Clerk / Federal Contractor",
-                            company: "Company Name – City, State",
-                            period: "06/2008 to 10/2009",
-                            achievements: [
-                                "Checked & validated Retirement and NRC files in NFTS and CIS systems.",
-                                "Called applicants to sign certificates at the counter window.",
-                                "Completed file maintenance of riders, mergers, and certificates.",
-                                "Performed weekly 3-box audit for systems update.",
-                                "Filed FBI background reports on applicants.",
-                                "Assigned appointments to legal officers and handled front-desk reception.",
-                                "Audited confidential department files and mailed appointment letters.",
-                                "Performed clerical tasks for naturalization ceremonies including certificates and documentation.",
-                                "Updated DHS automated systems using terminal access.",
-                                "Completed daily filing, copying, recording, and record maintenance tasks."
-                            ]
-                        },
-                        {
-                            role: "Office Clerk / Federal Contractor",
-                            company: "Company Name – City, State",
-                            period: "07/2005 to 01/2007",
-                            achievements: [
-                                "Performed data entry for legal documents and court case dates.",
-                                "Handled mail clerk duties and updated online mail records.",
-                                "Scheduled staff and private meetings.",
-                                "Filed and faxed confidential court documents.",
-                                "Processed incoming/outgoing mail and maintained office supply protocols.",
-                                "Provided clerical support to office administrators and managers."
-                            ]
-                        }
-                    ]
-                };
-
-
+                const formData = new FormData();
+                const endpoint = API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.RESUME_GENERATE;
+                
+                // Get the uploaded file
+                const fileInput = document.getElementById('resume-upload');
+                const file = fileInput.files[0];
+                if (!file) {
+                    throw new Error('Please upload a resume file first');
+                }
+                
+                // Add file to form data
+                formData.append('file', file);
+                
+                // Add target job title if provided
+                const targetJobTitle = document.getElementById('target-job-title')?.value.trim();
+                if (targetJobTitle) {
+                    formData.append('target_job_title', targetJobTitle);
+                }
+                
+                // Make the API request
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'include',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.detail || 'Failed to generate improved resume');
+                }
+                
+                // Process the response
+                improvedResumeData = await response.json();
                 displayImprovedResume(improvedResumeData);
-
+                
             } catch (error) {
-                improvedDiv.innerHTML = `<p style="color: var(--error);">Error: ${error.message}</p>`;
+                console.error('Error generating improved resume:', error);
+                const errorDiv = document.getElementById('improved-resume');
+                errorDiv.innerHTML = `
+                    <div style="color: var(--error); padding: 15px; background: rgba(255, 0, 0, 0.1); border-radius: 8px; margin-bottom: 15px;">
+                        <strong>Error:</strong> ${error.message || 'Failed to generate improved resume'}
+                    </div>
+                    <p style="color: var(--muted);">Please try again or contact support if the issue persists.</p>
+                `;
+                
+                // Re-enable the analyze button on error
+                const analyzeBtn = document.getElementById('analyze-btn');
+                if (analyzeBtn) {
+                    analyzeBtn.disabled = false;
+                    const spinner = analyzeBtn.querySelector('.spinner');
+                    const btnSpan = analyzeBtn.querySelector('span');
+                    if (spinner) spinner.style.display = 'none';
+                    if (btnSpan) btnSpan.textContent = 'Analyze Resume';
+                }
             }
         }
 
