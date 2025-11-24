@@ -1,7 +1,8 @@
 """
-Resume Review API Views
+Resume Review and Interview API Views
 """
-from rest_framework.decorators import api_view
+import json
+from rest_framework.decorators import api_view, APIView
 from rest_framework.response import Response
 from rest_framework import status
 from .services import (
@@ -10,6 +11,7 @@ from .services import (
     generate_improved_resume,
     load_models
 )
+from .interview_service import question_generator
 
 # Load models on startup (gracefully, won't crash if models missing)
 try:
@@ -17,6 +19,47 @@ try:
 except Exception as e:
     print(f"Warning: Could not load models on startup: {e}")
     print("Resume review functionality will be limited until model files are added.")
+
+class InterviewQuestionsView(APIView):
+    """
+    API endpoint to get interview questions
+    
+    Accepts:
+    - position: Job position (e.g., "Software Engineer")
+    - industry: Industry (e.g., "Technology")
+    - difficulty: Difficulty level (junior, mid, senior, executive)
+    - count: Number of questions to return (default: 5)
+    
+    Returns list of questions with categories
+    """
+    def post(self, request):
+        try:
+            # Get parameters from request data
+            data = request.data if hasattr(request, 'data') else json.loads(request.body)
+            
+            position = data.get('position', '')
+            industry = data.get('industry', '')
+            difficulty = data.get('difficulty', 'mid')
+            count = min(int(data.get('count', 5)), 20)  # Limit to 20 questions max
+            
+            # Get questions from generator
+            questions = question_generator.get_questions(
+                position=position,
+                industry=industry,
+                difficulty=difficulty,
+                num_questions=count
+            )
+            
+            return Response({
+                'status': 'success',
+                'questions': questions
+            })
+            
+        except Exception as e:
+            return Response({
+                'status': 'error',
+                'message': str(e)
+            }, status=status.HTTP_400_BAD_REQUEST)
 
 
 @api_view(['POST'])

@@ -1,0 +1,32 @@
+[
+  {
+    "question": "Tell me about yourself and your experience.",
+    "category": "General",
+    "difficulty": "junior"
+  },
+  {
+    "question": "What are your strengths and weaknesses?",
+    "category": "General",
+    "difficulty": "junior"
+  },
+  {
+    "question": "Why do you want to work for our company?",
+    "category": "Motivation",
+    "difficulty": "mid"
+  },
+  {
+    "question": "Describe a challenging project you worked on and how you handled it.",
+    "category": "Experience",
+    "difficulty": "mid"
+  },
+  {
+    "question": "How do you handle conflict in the workplace?",
+    "category": "Behavioral",
+    "difficulty": "senior"
+  },
+  {
+    "question": "Where do you see yourself in 5 years?",
+    "category": "Career Goals",
+    "difficulty": "junior"
+  }
+]

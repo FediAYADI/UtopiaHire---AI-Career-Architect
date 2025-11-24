@@ -95,21 +95,29 @@ def load_models():
         # Load models if they exist
         if MODEL_FILES['xgb'].exists():
             import xgboost as xgb
-            # Try loading with the newer API first
-            try:
-                xgb_model = xgb.Booster()
-                xgb_model.load_model(MODEL_FILES['xgb'])
-                loaded_count += 1
-            except Exception as e:
-                print(f"Warning: Could not load XGBoost model with native API: {e}")
-                # Fall back to pickle if native loading fails
+            import warnings
+            from xgboost import XGBClassifier
+            
+            # Suppress the XGBoost version warning
+            with warnings.catch_warnings():
+                warnings.filterwarnings('ignore', category=UserWarning)
                 try:
-                    with open(MODEL_FILES['xgb'], 'rb') as f:
-                        xgb_model = pickle.load(f)
+                    # Try loading with scikit-learn API first
+                    xgb_model = XGBClassifier()
+                    xgb_model.load_model(MODEL_FILES['xgb'])
                     loaded_count += 1
+                    print("✓ Loaded XGBoost model using scikit-learn API")
                 except Exception as e:
-                    print(f"Error loading XGBoost model with pickle: {e}")
-                    xgb_model = None
+                    print(f"Warning: Could not load XGBoost model with scikit-learn API: {e}")
+                    try:
+                        # Try loading with pickle
+                        with open(MODEL_FILES['xgb'], 'rb') as f:
+                            xgb_model = pickle.load(f)
+                        loaded_count += 1
+                        print("✓ Loaded XGBoost model using pickle")
+                    except Exception as e:
+                        print(f"Error loading XGBoost model: {e}")
+                        xgb_model = None
         else:
             print(f"Model file not found: {MODEL_FILES['xgb']}")
         
